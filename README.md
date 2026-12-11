@@ -49,6 +49,8 @@ Code editors insert text on their own: closing brackets and quotes, closing tags
 * Before each Enter and at the end, it removes characters the editor added after the caret (`)`, `"`, `</div>`, a `}` pushed to the next line). It then compares the current line with the intended line and fixes any difference.
 * At the end it compares the whole typed text and logs either "verified" or the first line that differs.
 
+**Auto-detection:** when typing starts, InputBot checks which app is in front. If it is a known code editor (VS Code, Cursor, Windsurf, Visual Studio, JetBrains IDEs, Sublime Text, Notepad++, Zed, ...), code editor mode switches on by itself, even if the toggle is off. This prevents swallowed line breaks (Enter accepting an autocomplete suggestion) and doubled indentation. You can turn this off in *Settings → Auto code editor mode*.
+
 It reads the editor's text through the clipboard (select, Ctrl+C, then put the cursor back) and restores your clipboard text afterwards. This needs the active window (physical delivery). Don't use it in terminals, where Ctrl+C means "interrupt".
 
 Every point field has a **Pick** button: a freeze-frame overlay with a magnifier loupe (arrow keys nudge 1 px) that captures X/Y, pixel color and the window under the cursor.

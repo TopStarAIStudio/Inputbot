@@ -35,11 +35,11 @@ class EngineEditorModeTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QCoreApplication.instance() or QCoreApplication([])
 
-    def run_case(self, text):
+    def run_case(self, text, editor=True, detected=None, auto=True):
         ed = SimEditor("// top\n\n// bottom\n", caret=len("// top\n"))
         ed.clip = "user clipboard"
         desk = FakeDesktop(ed)
-        eng = E.Engine({"failsafe": False})
+        eng = E.Engine({"failsafe": False, "auto_editor_mode": auto})
         logs = []
         eng.log.connect(lambda lv, m: logs.append((lv, m)))
         prof = human.TypingProfile(**{**human.PRESETS["Sloppy & rushed"].__dict__,
@@ -51,9 +51,10 @@ class EngineEditorModeTests(unittest.TestCase):
                 mock.patch.object(w, "set_clipboard_text", desk.set_clip), \
                 mock.patch.object(w, "foreground_layout", lambda: 0), \
                 mock.patch.object(w, "in_failsafe_corner", lambda: False), \
+                mock.patch.object(w, "foreground_code_editor", lambda: detected), \
                 mock.patch.object(E.Engine, "_physical_char", lambda self, ctx, ch, hold, hkl: ed.type_char(ch)):
             ctx = E.Ctx(eng, E.Job("test", "typer"))
-            eng.type_text(ctx, text, prof, "physical", None, editor=True, tab_size=4)
+            eng.type_text(ctx, text, prof, "physical", None, editor=editor, tab_size=4)
         return ed, before + text + after, logs
 
     def test_cases_match_and_clipboard_is_restored(self):
@@ -63,6 +64,16 @@ class EngineEditorModeTests(unittest.TestCase):
                 self.assertEqual(ed.doc.replace("\t", "    "), want.replace("\t", "    "))
                 self.assertTrue(any("verified" in m for _, m in logs), logs)
                 self.assertEqual(ed.clip, "user clipboard")
+
+    def test_detected_code_editor_switches_mode_on(self):
+        ed, want, logs = self.run_case(CASES["python"], editor=False, detected="VS Code")
+        self.assertEqual(ed.doc, want)
+        self.assertTrue(any("VS Code detected" in m for _, m in logs), logs)
+
+    def test_auto_detection_can_be_turned_off(self):
+        ed, want, logs = self.run_case("def f():\n    return 1", editor=False, detected="VS Code", auto=False)
+        self.assertFalse(any("detected" in m for _, m in logs))
+        self.assertIn("        return 1", ed.doc)  # typed blindly: auto-indent + typed indent = doubled
 
 
 if __name__ == "__main__":
