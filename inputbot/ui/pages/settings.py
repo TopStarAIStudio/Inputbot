@@ -63,6 +63,12 @@ class SettingsPage(Page):
         self.speed = SliderRow("Mouse movement speed", 0.3, 3.0, s["mouse_speed"], 0.1, "{:.1f}×")
         self.speed.changed.connect(lambda v: self._set("mouse_speed", round(v, 2)))
         beh.add(self.speed)
+        self.auto_ed = ToggleRow("Auto code editor mode",
+                                 "When typing into VS Code, Cursor, Visual Studio, JetBrains IDEs, Sublime, "
+                                 "Notepad++ and similar editors, always check and fix auto-inserted brackets, "
+                                 "quotes, indentation and swallowed line breaks", s["auto_editor_mode"])
+        self.auto_ed.toggled.connect(lambda v: self._set("auto_editor_mode", v))
+        beh.add(self.auto_ed)
         self.fail = ToggleRow("Corner failsafe", "Move the cursor into the top-left corner to abort all jobs",
                               s["failsafe"])
         self.fail.toggled.connect(lambda v: self._set("failsafe", v))

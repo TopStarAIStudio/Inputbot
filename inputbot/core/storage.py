@@ -16,6 +16,7 @@ DEFAULT_SETTINGS = {
     "hotkeys": {"panic": "f8", "clicker": "f6", "typer": "f7", "recorder": "f9", "pick": "ctrl+alt+p"},
     "failsafe": True,
     "human_mouse": True,
+    "auto_editor_mode": True,
     "mouse_speed": 1.0,
     "always_on_top": False,
     "tray": True,

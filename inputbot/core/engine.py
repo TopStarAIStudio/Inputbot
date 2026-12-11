@@ -273,6 +273,12 @@ class Engine(QObject):
     def type_text(self, ctx: Ctx, text: str, profile: human.TypingProfile, mode: str = "physical",
                   target: tuple[int, int] | None = None, editor: bool = False, tab_size: int = 4) -> None:
         text = human.expand_text(text, self.rng).replace("\r\n", "\n").replace("\r", "\n")
+        if not editor and mode != "background" and self.settings.get("auto_editor_mode", True):
+            found = w.foreground_code_editor()
+            if found:
+                editor = True
+                self.log.emit("info", f"{found} detected: using code editor mode "
+                                      "(checks auto-inserted brackets, quotes and indentation)")
         if editor:
             if mode == "background":
                 self.log.emit("warn", "Code editor mode needs the active window (physical delivery); "

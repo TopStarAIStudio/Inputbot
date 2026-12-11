@@ -603,3 +603,49 @@ def set_clipboard_text(text: str | None, private: bool = True) -> bool:
         return True
     finally:
         user32.CloseClipboard()
+
+
+# ---------------------------------------------------------------------------- code editor detection
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+kernel32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
+kernel32.OpenProcess.restype = wt.HANDLE
+kernel32.CloseHandle.argtypes = [wt.HANDLE]
+kernel32.QueryFullProcessImageNameW.argtypes = [wt.HANDLE, wt.DWORD, wt.LPWSTR, ctypes.POINTER(wt.DWORD)]
+kernel32.QueryFullProcessImageNameW.restype = wt.BOOL
+
+# Executables of editors that auto-close brackets/quotes, auto-indent and show autocomplete popups.
+CODE_EDITORS = {
+    "code.exe": "VS Code", "code - insiders.exe": "VS Code Insiders", "vscodium.exe": "VSCodium",
+    "cursor.exe": "Cursor", "windsurf.exe": "Windsurf", "trae.exe": "Trae", "zed.exe": "Zed",
+    "devenv.exe": "Visual Studio", "sublime_text.exe": "Sublime Text", "notepad++.exe": "Notepad++",
+    "idea64.exe": "IntelliJ IDEA", "pycharm64.exe": "PyCharm", "webstorm64.exe": "WebStorm",
+    "phpstorm64.exe": "PhpStorm", "clion64.exe": "CLion", "goland64.exe": "GoLand",
+    "rider64.exe": "Rider", "rubymine64.exe": "RubyMine", "datagrip64.exe": "DataGrip",
+    "rustrover64.exe": "RustRover", "fleet.exe": "Fleet", "studio64.exe": "Android Studio",
+    "atom.exe": "Atom", "brackets.exe": "Brackets", "spyder.exe": "Spyder", "thonny.exe": "Thonny",
+}
+
+
+def window_process_name(hwnd: int) -> str:
+    """Lower-case executable name of the process owning hwnd ('' if unknown)."""
+    pid = wt.DWORD()
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    if not pid.value:
+        return ""
+    h = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid.value)
+    if not h:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        size = wt.DWORD(len(buf))
+        if not kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+            return ""
+        return buf.value.replace("/", "\\").rsplit("\\", 1)[-1].lower()
+    finally:
+        kernel32.CloseHandle(h)
+
+
+def foreground_code_editor() -> str | None:
+    """Name of the code editor in the foreground, or None."""
+    hwnd = user32.GetForegroundWindow()
+    return CODE_EDITORS.get(window_process_name(hwnd)) if hwnd else None
