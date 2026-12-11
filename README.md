@@ -1,5 +1,7 @@
 # InputBot
 
+[![CI](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml/badge.svg)](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml)
+
 Human-grade keyboard & mouse automation for Windows. Built with Python + PySide6 and calls the Win32 input APIs directly through `ctypes`, with no third-party automation libraries.
 
 ```
@@ -17,7 +19,7 @@ python build.py             # dist\InputBot\InputBot.exe  (folder, fast start)
 python build.py --onefile   # dist\InputBot.exe           (single file, slower start)
 ```
 
-The target PC does not need Python. Copy the whole `dist\InputBot` folder there and run `InputBot.exe`. The built app writes errors to `%APPDATA%\InputBot\inputbot.log`.
+Every push to `main` also builds `InputBot.exe` in GitHub Actions. Download it from the run's *Artifacts* section. The target PC does not need Python. Copy the whole `dist\InputBot` folder there and run `InputBot.exe`. The built app writes errors to `%APPDATA%\InputBot\inputbot.log`.
 
 ## Tests
 
