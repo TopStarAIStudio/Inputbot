@@ -19,6 +19,14 @@ python build.py --onefile   # dist\InputBot.exe           (single file, slower s
 
 The target PC does not need Python. Copy the whole `dist\InputBot` folder there and run `InputBot.exe`. The built app writes errors to `%APPDATA%\InputBot\inputbot.log`.
 
+## Tests
+
+```
+python -m unittest discover -s tests -t .
+```
+
+Code editor mode is tested against simulated editors (`tests/sim_editor.py`): a VS Code-like one with auto-closing pairs, auto-indent, electric braces, HTML tags and list continuation, and a plain Notepad-like one. The tests need no real keyboard input.
+
 ## Features
 
 | Page | What it does |
