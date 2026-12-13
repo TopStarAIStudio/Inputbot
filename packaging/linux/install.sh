@@ -26,9 +26,6 @@ sed "s|^Exec=.*|Exec=$TARGET|" "$HERE/inputbot.desktop" > "$APPS/inputbot.deskto
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" >/dev/null 2>&1 || true
 
 echo "InputBot installed. Start it from the app menu or run: InputBot"
-if ! ldconfig -p 2>/dev/null | grep -q libxcb-cursor.so.0; then
-    echo "Note: Qt needs libxcb-cursor0. Install it with:  sudo apt install libxcb-cursor0"
-fi
 if [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
     echo "Note: you're on Wayland. For full support choose 'Ubuntu on Xorg' on the login screen."
 fi

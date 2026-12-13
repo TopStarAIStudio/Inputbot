@@ -69,6 +69,13 @@ def main() -> None:
         args += ["--icon", str(ICON)]
     else:
         args += ["--collect-submodules", "Xlib"]  # python-xlib loads its extensions dynamically
+        # Qt's xcb plugin needs libxcb-cursor, which Ubuntu 20.04 doesn't package: ship it.
+        cursor = shutil.which("ldconfig") and subprocess.run(
+            ["ldconfig", "-p"], capture_output=True, text=True).stdout
+        for line in (cursor or "").splitlines():
+            if "libxcb-cursor.so.0 " in line and "x86-64" in line:
+                args += ["--add-binary", f"{line.split('=>')[-1].strip()}{os.pathsep}."]
+                break
     for m in EXCLUDES:
         args += ["--exclude-module", m]
     subprocess.check_call(args, cwd=ROOT)

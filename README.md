@@ -68,7 +68,7 @@ Low-level hooks capture your real clicks, drags, wheel movements and typing, and
 ### 🐧 Ubuntu notes
 
 - **Use an X11 session.** Ubuntu logs in with Wayland by default, and Wayland doesn't let apps send input to other apps' windows. On the login screen, click your name, then the ⚙️ gear in the bottom-right corner, and pick **Ubuntu on Xorg**. On Wayland, InputBot only reaches X11/XWayland windows and says so in the Activity log.
-- **One system library:** Qt needs `libxcb-cursor0`. Install it with `sudo apt install libxcb-cursor0` if it's missing (`install.sh` tells you).
+- **Runs on Ubuntu 20.04, 22.04, 24.04 and newer.** The binary is built on an older base (glibc 2.31) and bundles the Qt libraries it needs, so nothing extra has to be installed. CI installs and starts it on clean Ubuntu 20.04 and 22.04 for every change.
 - **Not available on Linux:** *Background* delivery, because it relies on Windows messages. *Physical* and *Stealth flash* both work.
 - Settings live in `~/.config/InputBot/`.
 
