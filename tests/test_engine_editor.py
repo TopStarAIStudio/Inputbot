@@ -4,7 +4,8 @@ from unittest import mock
 
 from PySide6.QtCore import QCoreApplication
 
-from inputbot.core import engine as E, human, win32 as w
+from inputbot.core import engine as E, human
+from inputbot.core.osinput import backend as w
 from tests.sim_editor import CASES, SimEditor
 
 VK = {0x25: "left", 0x27: "right", 0x24: "home", 0x23: "end", 0x08: "backspace", 0x2E: "delete", 0x43: "c"}

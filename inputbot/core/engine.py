@@ -13,7 +13,8 @@ from typing import Callable
 
 from PySide6.QtCore import QObject, Signal
 
-from . import human, win32 as w
+from . import human
+from .osinput import backend as w
 from .editor import EditorTyper
 
 
@@ -500,6 +501,8 @@ class _EditorIO:
         ctx.sleep(rng.uniform(0.01, 0.03))
 
     def copy(self) -> str | None:
+        if getattr(w, "CLIPBOARD_SENTINEL", False):
+            return self._copy_with_marker()
         seq = w.clipboard_seq()
         self.press("ctrl+c")
         for _ in range(60):  # up to ~0.6 s for the editor to fill the clipboard
@@ -507,6 +510,19 @@ class _EditorIO:
                 self.ctx.sleep(0.01)
                 return w.get_clipboard_text()
             self.ctx.sleep(0.01)
+        return None
+
+    def _copy_with_marker(self) -> str | None:
+        """For clipboards without a change counter (X11): put a unique marker on the clipboard,
+        copy, and wait until the marker has been replaced."""
+        marker = f"⁣inputbot-{time.perf_counter_ns()}"
+        w.set_clipboard_text(marker)
+        self.press("ctrl+c")
+        for _ in range(80):  # up to ~0.8 s; X11 clipboard hand-over is a little slower
+            self.ctx.sleep(0.01)
+            text = w.get_clipboard_text()
+            if text is not None and text != marker:
+                return text
         return None
 
     def type(self, text: str, human_: bool) -> None:

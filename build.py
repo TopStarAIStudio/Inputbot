@@ -1,10 +1,16 @@
-"""Build InputBot into a standalone Windows app with PyInstaller.
+"""Build InputBot into a standalone app with PyInstaller (Windows or Linux).
 
+Windows:
     python build.py            -> dist/InputBot/InputBot.exe   (folder, fast start)
     python build.py --onefile  -> dist/InputBot.exe            (single file, slower start)
+Linux:
+    python build.py            -> dist/InputBot/InputBot       (folder)
+    python build.py --onefile  -> dist/InputBot                (single file)
+    plus dist/InputBot.png and dist/inputbot.desktop (see packaging/linux/install.sh)
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -12,7 +18,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
-ICON = BUILD / "InputBot.ico"
+DIST = ROOT / "dist"
+WINDOWS = sys.platform == "win32"
+ICON = BUILD / ("InputBot.ico" if WINDOWS else "InputBot.png")
 
 # Qt modules the app never imports; excluding them keeps the bundle small.
 EXCLUDES = [
@@ -31,17 +39,18 @@ EXCLUDES = [
 
 
 def make_icon() -> None:
-    """Render the in-app logo (default accent) to a multi-size .ico."""
+    """Render the in-app logo (default accent): .ico on Windows, 256 px .png on Linux."""
     from PySide6.QtGui import QGuiApplication
     sys.path.insert(0, str(ROOT))
+    if not WINDOWS and not os.environ.get("DISPLAY"):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # headless build machines
     app = QGuiApplication.instance() or QGuiApplication([])
     from inputbot.ui import theme
     from inputbot.ui.main_window import make_logo
     from inputbot.core.storage import DEFAULT_SETTINGS
     t = theme.tokens(DEFAULT_SETTINGS["theme"], DEFAULT_SETTINGS["accent"])
     BUILD.mkdir(exist_ok=True)
-    # Qt writes a single-image ico; 256 px is scaled down by Windows for small sizes.
-    if not make_logo(256, t["accent"], t["accent2"]).save(str(ICON), "ICO"):
+    if not make_logo(256, t["accent"], t["accent2"]).save(str(ICON), "ICO" if WINDOWS else "PNG"):
         raise SystemExit("could not write icon")
     del app
 
@@ -53,14 +62,24 @@ def main() -> None:
         sys.executable, "-m", "PyInstaller", str(ROOT / "main.py"),
         "--name", "InputBot", "--windowed", "--noconfirm", "--clean",
         "--onefile" if onefile else "--onedir",
-        "--icon", str(ICON),
-        "--add-data", f"{ROOT / 'inputbot' / 'ui' / 'assets'};inputbot/ui/assets",
-        "--distpath", str(ROOT / "dist"), "--workpath", str(BUILD / "work"), "--specpath", str(BUILD),
+        "--add-data", f"{ROOT / 'inputbot' / 'ui' / 'assets'}{os.pathsep}inputbot/ui/assets",
+        "--distpath", str(DIST), "--workpath", str(BUILD / "work"), "--specpath", str(BUILD),
     ]
+    if WINDOWS:
+        args += ["--icon", str(ICON)]
+    else:
+        args += ["--collect-submodules", "Xlib"]  # python-xlib loads its extensions dynamically
     for m in EXCLUDES:
         args += ["--exclude-module", m]
     subprocess.check_call(args, cwd=ROOT)
-    out = ROOT / "dist" / ("InputBot.exe" if onefile else "InputBot/InputBot.exe")
+
+    if WINDOWS:
+        out = DIST / ("InputBot.exe" if onefile else "InputBot/InputBot.exe")
+    else:
+        out = DIST / ("InputBot" if onefile else "InputBot/InputBot")
+        shutil.copy2(ICON, DIST / "InputBot.png")
+        shutil.copy2(ROOT / "packaging" / "linux" / "inputbot.desktop", DIST / "inputbot.desktop")
+        shutil.copy2(ROOT / "packaging" / "linux" / "install.sh", DIST / "install.sh")
     print(f"\nBuilt: {out}")
 
 

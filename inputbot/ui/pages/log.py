@@ -5,6 +5,7 @@ import time
 
 from PySide6.QtWidgets import QApplication, QComboBox, QTextEdit
 
+from .. import theme
 from ..widgets import Card, button
 from .base import Page
 
@@ -32,7 +33,7 @@ class LogPage(Page):
         self.view = QTextEdit()
         self.view.setReadOnly(True)
         self.view.document().setMaximumBlockCount(3000)
-        self.view.setStyleSheet("font-family: 'Cascadia Mono', Consolas; font-size: 12px; border: none;"
+        self.view.setStyleSheet(f"font-family: {theme.css_fonts(theme.MONO_FONTS)}; font-size: 12px; border: none;"
                                 "background: transparent;")
         card.add(self.view, 1)
         self.root.addWidget(card, 1)

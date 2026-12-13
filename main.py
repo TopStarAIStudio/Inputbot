@@ -1,4 +1,4 @@
-"""InputBot - human-grade keyboard & mouse automation for Windows."""
+"""InputBot - human-grade keyboard & mouse automation for Windows and Linux (X11)."""
 import ctypes
 import sys
 
@@ -13,9 +13,7 @@ def _attach_log() -> None:
     COM exceptions as "fatal".)"""
     if sys.stderr is not None and sys.stdout is not None:
         return
-    import os
-    from pathlib import Path
-    folder = Path(os.environ.get("APPDATA", Path.home())) / "InputBot"
+    from inputbot.core.storage import DATA_DIR as folder
     folder.mkdir(parents=True, exist_ok=True)
     log = open(folder / "inputbot.log", "w", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr = log
@@ -23,14 +21,14 @@ def _attach_log() -> None:
 
 def main() -> int:
     _attach_log()
-    if sys.platform != "win32":
-        print("InputBot uses the Win32 input APIs and only runs on Windows.")
+    if sys.platform != "win32" and not sys.platform.startswith("linux"):
+        print("InputBot runs on Windows and on Linux (X11).")
         return 1
     from inputbot.app import AppContext
-    from inputbot.core import win32
+    from inputbot.core.osinput import backend
     from inputbot.ui.main_window import MainWindow
 
-    win32.enable_precise_timers()
+    backend.enable_precise_timers()
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("InputBot.Desktop")
     except (OSError, AttributeError):
@@ -38,6 +36,7 @@ def main() -> int:
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv)
     app.setApplicationName("InputBot")
+    app.setDesktopFileName("inputbot")  # matches inputbot.desktop on Linux (taskbar icon)
     app.setStyle("Fusion")
     app.setQuitOnLastWindowClosed(False)
 

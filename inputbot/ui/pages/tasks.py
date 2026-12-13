@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import json
+import sys
 import time
 
 from PySide6.QtCore import QDateTime, Qt, QTimer
@@ -138,7 +139,7 @@ class StepDialog(QDialog):
             else:
                 self.step[key] = wdg.text().strip()
         if self.step["type"] == "key":
-            from ...core import win32 as w
+            from ...core.osinput import backend as w
             try:
                 w.parse_combo(self.step["keys"])
             except ValueError as e:
@@ -344,14 +345,27 @@ class TasksPage(Page):
 
     # ------------------------------------------------------------------ helpers
     def _seed_example(self):
-        t = new_task("Example · Notepad hello")
-        t["steps"] = [
-            {**S.new_step("key"), "keys": "win+r"},
-            {**S.new_step("wait"), "min": 600, "max": 900},
-            {**S.new_step("type"), "text": "notepad\n"},
-            {**S.new_step("focus"), "title": "Notepad", "timeout": 6.0},
-            {**S.new_step("type"), "text": "{Hello|Hi|Hey} from InputBot! It is {time}.\n"},
-        ]
+        hello = {**S.new_step("type"), "text": "{Hello|Hi|Hey} from InputBot! It is {time}.\n"}
+        if sys.platform == "win32":
+            t = new_task("Example · Notepad hello")
+            t["steps"] = [
+                {**S.new_step("key"), "keys": "win+r"},
+                {**S.new_step("wait"), "min": 600, "max": 900},
+                {**S.new_step("type"), "text": "notepad\n"},
+                {**S.new_step("focus"), "title": "Notepad", "timeout": 6.0},
+                hello,
+            ]
+        else:  # Ubuntu / GNOME: open Text Editor from the Activities search
+            t = new_task("Example · Text Editor hello")
+            t["steps"] = [
+                {**S.new_step("key"), "keys": "win"},
+                {**S.new_step("wait"), "min": 700, "max": 1000},
+                {**S.new_step("type"), "text": "text editor"},
+                {**S.new_step("wait"), "min": 500, "max": 700},
+                {**S.new_step("key"), "keys": "enter"},
+                {**S.new_step("focus"), "title": "Text Editor", "timeout": 8.0},
+                hello,
+            ]
         self.app.tasks.append(t)
         self.app.scheduler.reschedule(t)
         self._reload_list()

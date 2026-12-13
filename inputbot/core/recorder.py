@@ -1,4 +1,7 @@
-"""Macro recorder using low-level mouse/keyboard hooks, plus event -> step conversion."""
+"""Macro recorder plus event -> step conversion.
+
+Windows: low-level mouse/keyboard hooks. Linux (X11): the RECORD extension.
+"""
 from __future__ import annotations
 
 import ctypes
@@ -8,7 +11,7 @@ import time
 
 from PySide6.QtCore import QObject, Signal
 
-from . import win32 as w
+from .osinput import IS_WINDOWS, backend as w
 from .steps import new_step
 
 WH_KEYBOARD_LL, WH_MOUSE_LL = 13, 14
@@ -31,6 +34,7 @@ class Recorder(QObject):
         self.ignore_hwnd = 0
         self._mods: set[int] = set()
         self._hkl = None
+        self._session = None  # Linux RecordSession
 
     @property
     def active(self) -> bool:
@@ -52,13 +56,44 @@ class Recorder(QObject):
 
     def stop(self) -> None:
         if self.active:
-            w.user32.PostThreadMessageW(self._tid, w.WM_QUIT, 0, 0)
+            if IS_WINDOWS:
+                w.user32.PostThreadMessageW(self._tid, w.WM_QUIT, 0, 0)
+            elif self._session:
+                self._session.stop()
             self._thread.join(1.0)
         self._thread = None
+        self._session = None
         self.state_changed.emit(False)
 
-    # ------------------------------------------------------------------ hook thread
+    # ------------------------------------------------------------------ X11 (Linux)
     def _run(self, ready: threading.Event) -> None:
+        if IS_WINDOWS:
+            self._run_windows(ready)
+        else:
+            self._session = w.RecordSession(self._on_x11)
+            self._session.run(ready)
+
+    def _on_x11(self, ev: dict) -> None:
+        if w.recently_injected():
+            return  # our own playback, not the user
+        k = ev["k"]
+        if k in ("mdown", "mup"):
+            if self.opts.get("mouse") and not self._own_window(ev["x"], ev["y"]):
+                self._push(ev)
+        elif k == "wheel":
+            if self.opts.get("wheel") and not self._own_window(ev["x"], ev["y"]):
+                self._push(ev)
+        elif self.opts.get("keyboard"):
+            vk, up = ev["vk"], k == "kup"
+            if vk in w.MODIFIER_VKS:
+                (self._mods.discard if up else self._mods.add)(vk)
+            ch = ev.get("ch")
+            if up or self._mods & (_CTRL | _ALT | _WIN) or (ch and not ch.isprintable() and ch != "\n"):
+                ch = None
+            self._push({"k": k, "vk": vk, "ch": ch, "mods": self._mod_names()})
+
+    # ------------------------------------------------------------------ Windows hook thread
+    def _run_windows(self, ready: threading.Event) -> None:
         self._tid = w.kernel32.GetCurrentThreadId()
         mproc = w.HOOKPROC(self._on_mouse)
         kproc = w.HOOKPROC(self._on_key)

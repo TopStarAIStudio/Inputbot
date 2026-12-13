@@ -1,12 +1,14 @@
-"""System-wide hotkeys via RegisterHotKey on a dedicated message-loop thread."""
+"""System-wide hotkeys on a dedicated thread.
+
+Windows: RegisterHotKey + a message loop. Linux (X11): XGrabKey on the root window.
+"""
 from __future__ import annotations
 
-import ctypes
 import threading
 
 from PySide6.QtCore import QObject, Signal
 
-from . import win32 as w
+from .osinput import IS_WINDOWS, backend as w
 
 MOD_NOREPEAT = 0x4000
 
@@ -19,16 +21,23 @@ class HotkeyManager(QObject):
         super().__init__()
         self._thread: threading.Thread | None = None
         self._tid = 0
+        self._loop = None  # Linux HotkeyLoop
 
     def set_bindings(self, mapping: dict[str, str]) -> None:
         self.stop()
         ready = threading.Event()
-        self._thread = threading.Thread(target=self._run, args=(dict(mapping), ready), daemon=True,
+        target = self._run_windows if IS_WINDOWS else self._run_x11
+        self._thread = threading.Thread(target=target, args=(dict(mapping), ready), daemon=True,
                                         name="hotkeys")
         self._thread.start()
         ready.wait(1.0)
 
-    def _run(self, mapping: dict[str, str], ready: threading.Event) -> None:
+    def _run_x11(self, mapping: dict[str, str], ready: threading.Event) -> None:
+        self._loop = w.HotkeyLoop(mapping, self.triggered.emit, self.failed.emit)
+        self._loop.run(ready)
+
+    def _run_windows(self, mapping: dict[str, str], ready: threading.Event) -> None:
+        import ctypes
         self._tid = w.kernel32.GetCurrentThreadId()
         ids: dict[int, str] = {}
         for i, (name, combo) in enumerate(mapping.items(), start=1):
@@ -53,6 +62,10 @@ class HotkeyManager(QObject):
 
     def stop(self) -> None:
         if self._thread and self._thread.is_alive():
-            w.user32.PostThreadMessageW(self._tid, w.WM_QUIT, 0, 0)
+            if IS_WINDOWS:
+                w.user32.PostThreadMessageW(self._tid, w.WM_QUIT, 0, 0)
+            elif self._loop:
+                self._loop.stop()
             self._thread.join(1.0)
         self._thread = None
+        self._loop = None
