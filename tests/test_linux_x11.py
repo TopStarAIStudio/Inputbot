@@ -12,13 +12,13 @@ import unittest
 LINUX_X = sys.platform.startswith("linux") and bool(os.environ.get("DISPLAY"))
 
 if LINUX_X:
-    from PySide6.QtCore import QCoreApplication, Qt
     from PySide6.QtGui import QPalette, QColor
     from PySide6.QtWidgets import QApplication, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
     from inputbot.core import engine as E, human
     from inputbot.core import linux as L
     from inputbot.core.hotkeys import HotkeyManager
+    from tests.qt import app as qt_app
 
 
 def pump(seconds: float) -> None:
@@ -56,7 +56,7 @@ def run_while_pumping(fn, timeout: float = 120.0):
 class X11BackendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = qt_app()
         cls.win = QWidget()
         cls.win.setWindowTitle("InputBot X11 test")
         lay = QVBoxLayout(cls.win)
