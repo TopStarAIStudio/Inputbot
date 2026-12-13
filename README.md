@@ -1,75 +1,210 @@
-# InputBot
+<div align="center">
+
+<img src="docs/hero.png" alt="InputBot: keyboard and mouse automation that types like a human" width="100%">
+
+<br>
 
 [![CI](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml/badge.svg)](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
+![PySide6](https://img.shields.io/badge/Qt-PySide6-41CD52?logo=qt&logoColor=white)
+![No dependencies](https://img.shields.io/badge/automation%20libs-none-7C5CFF)
 
-Human-grade keyboard & mouse automation for Windows. Built with Python + PySide6 and calls the Win32 input APIs directly through `ctypes`, with no third-party automation libraries.
+**Keyboard and mouse automation for Windows that types like a real person.**<br>
+It has a varying rhythm and real typos with self-corrections, curved mouse paths, scheduled clicks and a macro recorder.<br>
+It also keeps code editors' auto-closed brackets and auto-indent from ruining your text.
 
-```
-pip install -r requirements.txt
-python main.py
-```
+[Download](#-download) · [Features](#-features) · [Screenshots](#-screenshots) · [Code editor mode](#-code-editor-mode) · [Build from source](#-build-from-source)
 
-Data (settings, tasks, page state) is stored in `%APPDATA%\InputBot\data.json`.
+</div>
 
-## Build a standalone app
+---
 
-```
-pip install pyinstaller
-python build.py             # dist\InputBot\InputBot.exe  (folder, fast start)
-python build.py --onefile   # dist\InputBot.exe           (single file, slower start)
-```
+## ✨ Highlights
 
-Every push to `main` also builds `InputBot.exe` in GitHub Actions. Download it from the run's *Artifacts* section. The target PC does not need Python. Copy the whole `dist\InputBot` folder there and run `InputBot.exe`. The built app writes errors to `%APPDATA%\InputBot\inputbot.log`.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Tests
+### ⌨️ Types like a human
+Key intervals follow a log-normal distribution, and the speed drifts between fast bursts and slow stretches. Common letter pairs are typed faster, and there are pauses after punctuation and "thinking" pauses between words. Typos (neighbouring key, doubled, skipped or swapped letters) are **noticed a few characters later and corrected**, just like you would.
 
-```
-python -m unittest discover -s tests -t .
-```
+</td>
+<td width="50%" valign="top">
 
-Code editor mode is tested against simulated editors (`tests/sim_editor.py`): a VS Code-like one with auto-closing pairs, auto-indent, electric braces, HTML tags and list continuation, and a plain Notepad-like one. The tests need no real keyboard input.
+### 🧠 Understands code editors
+VS Code, Cursor, JetBrains IDEs, Sublime and other editors insert `)`, `"`, `</div>` and indentation on their own. InputBot **detects the editor automatically**, compares what is really on screen with what it meant to type, and fixes the difference line by line.
 
-## Features
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🖱️ Clicks and scrolls on a schedule
+Auto clicker, auto scroller and key repeater, each with ± jitter, a random offset radius and human-like Bézier mouse paths. Tasks can run manually, on an interval, daily at set times, or once.
+
+</td>
+<td valign="top">
+
+### 🎬 Records your macros
+Low-level hooks capture your real clicks, drags, wheel movements and typing, and turn them into editable steps. Typed text is replayed with human timing and shortcuts stay shortcuts.
+
+</td>
+</tr>
+</table>
+
+## 📥 Download
+
+| Option | How |
+|---|---|
+| **Ready-made `.exe`** | Open the [latest CI run](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml?query=branch%3Amain), scroll to **Artifacts** and download **InputBot-windows**. It's one file, so you don't need Python. |
+| **From source** | `pip install -r requirements.txt` then `python main.py` |
+
+> [!NOTE]
+> The exe isn't code-signed, so on first launch Windows SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway**.
+
+## 📸 Screenshots
+
+<div align="center">
+
+| Dashboard | Human typer | Clicker & scroller |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.png" width="260"> | <img src="docs/screenshots/typer.png" width="260"> | <img src="docs/screenshots/clicker.png" width="260"> |
+| **Tasks & schedules** | **Macro recorder** | **Settings** |
+| <img src="docs/screenshots/tasks.png" width="260"> | <img src="docs/screenshots/recorder.png" width="260"> | <img src="docs/screenshots/settings.png" width="260"> |
+| **Light theme** | **Light theme** | **Activity log** |
+| <img src="docs/screenshots/home_light.png" width="260"> | <img src="docs/screenshots/typer_light.png" width="260"> | <img src="docs/screenshots/activity.png" width="260"> |
+
+*A compact, phone-sized window with dark and light themes and 5 accent colours.*
+
+</div>
+
+## 🧩 Features
 
 | Page | What it does |
 |---|---|
-| **Dashboard** | Live stats, running jobs (stop individually), upcoming schedule, hotkey cheat-sheet |
-| **Human typer** | Types text with a natural rhythm: log-normal key intervals, fast/slow speed drift, bigram & same-hand timing, pauses after punctuation, "thinking" pauses, realistic key-hold times. **Typos**: neighbouring key, doubled letter, skipped letter, swapped letters, wrong case. Mistakes are noticed 0–N characters later, then a short "oops" pause, fast backspaces, and a retype. Presets range from *Hunt & peck* to *Robotic*. Spintax `{Hi\|Hello}`, `{date}`, `{time}`, `{rand:1-100}`. In-app **live preview** simulates the exact keystroke plan. |
-| **Clicker & scroll** | Auto clicker, auto scroller, key repeater. Each has an interval with ± jitter, repeat count, cursor or fixed point, random offset radius, and human mouse paths |
-| **Tasks** | Step sequences (click, drag, scroll, type, key/shortcut, move, wait, *wait for pixel color*, *focus window*). Triggers: manual, interval (+ jitter, run limit), daily (times + weekdays), once. Loops per run, test a single step, drag-reorder, import/export JSON |
-| **Recorder** | Low-level hooks record real clicks, double-clicks, drags, wheel and typing. Converts them to steps (typed text becomes human-typed text, shortcuts stay shortcuts), keeps pauses at an adjustable speed, plays back or saves as a task |
-| **Activity** | Filterable log |
-| **Settings** | Dark/light theme, 5 accents, rebindable global hotkeys, mouse speed, failsafe, always-on-top, close-to-tray, restart as admin |
+| 🏠 **Dashboard** | Live stats, running jobs (stop each one separately), upcoming schedule and a hotkey cheat sheet |
+| ⌨️ **Human typer** | Natural rhythm, typos and corrections, presets from *Hunt & peck* to *Robotic*, and spintax: `{Hi\|Hello}`, `{date}`, `{time}`, `{rand:1-100}`. An in-app **live preview** simulates the exact keystroke plan |
+| 🖱️ **Clicker & scroll** | Auto clicker, auto scroller and key repeater: interval ± jitter, repeat count, cursor or fixed point, random offset radius, human mouse paths |
+| 📋 **Tasks** | Step sequences: click, drag, scroll, type, key or shortcut, move, wait, *wait for pixel colour*, *focus window*. Triggers: manual, interval (with jitter and a run limit), daily (times and weekdays), once. Loops, single-step tests, drag to reorder, JSON import and export |
+| ⏺️ **Recorder** | Records real clicks, double-clicks, drags, wheel and typing, converts them to steps, keeps pauses at an adjustable speed, and plays them back or saves them as a task |
+| 📜 **Activity** | Filterable log of everything InputBot did |
+| ⚙️ **Settings** | Theme, accent, rebindable global hotkeys, mouse speed, failsafe, auto code editor mode, always on top, close to tray, restart as admin |
 
-### Code editor mode
+🎯 Every point field has a **Pick** button: a freeze-frame overlay with a magnifier (arrow keys nudge 1 px) that captures X/Y, the pixel colour and the window under the cursor.
 
-Code editors insert text on their own: closing brackets and quotes, closing tags, indentation after Enter, and list markers. Typing blindly into them gives results like `print("hi"))` or doubled indentation. With **Code editor mode** (a toggle on the typer page, or a checkbox on a *Type text* step), InputBot types line by line and checks what the editor actually shows:
+## 🧠 Code editor mode
 
-* After Enter it looks at what the editor already put on the new line (auto-indent, `- ` list continuation). It keeps what is right, removes what is wrong, and only types what is missing.
-* Before each Enter and at the end, it removes characters the editor added after the caret (`)`, `"`, `</div>`, a `}` pushed to the next line). It then compares the current line with the intended line and fixes any difference.
-* At the end it compares the whole typed text and logs either "verified" or the first line that differs.
+Code editors insert text on their own: closing brackets and quotes, closing tags, indentation after Enter, list markers. If you type blindly into them, you get this:
 
-**Auto-detection:** when typing starts, InputBot checks which app is in front. If it is a known code editor (VS Code, Cursor, Windsurf, Visual Studio, JetBrains IDEs, Sublime Text, Notepad++, Zed, ...), code editor mode switches on by itself, even if the toggle is off. This prevents swallowed line breaks (Enter accepting an autocomplete suggestion) and doubled indentation. You can turn this off in *Settings → Auto code editor mode*.
+```python
+import argparseimport csv          # Enter accepted an autocomplete suggestion
+CONDITION_MAP = {
+        "new": "New",
+            "used": "Used",        # auto-indent + typed indent = doubled
+}"""                               # leftovers from auto-closed quotes
+```
 
-It reads the editor's text through the clipboard (select, Ctrl+C, then put the cursor back) and restores your clipboard text afterwards. This needs the active window (physical delivery). Don't use it in terminals, where Ctrl+C means "interrupt".
+With code editor mode, InputBot types **line by line and checks the editor's real text**:
 
-Every point field has a **Pick** button: a freeze-frame overlay with a magnifier loupe (arrow keys nudge 1 px) that captures X/Y, pixel color and the window under the cursor.
+1. **After Enter**, it looks at what the editor already put on the new line (auto-indent, a `- ` list marker). It keeps what's right, removes what's wrong, and types only what's missing.
+2. **Before each Enter**, it deletes anything the editor added after the cursor (`)`, `"`, `]`, `>`, `</div>`, a `}` pushed down a line). It then compares the current line with the intended one and fixes any difference.
+3. **At the end**, it compares the whole text and logs either ✅ *verified* or the first line that differs.
 
-## Delivery modes
+It switches on **automatically** in VS Code, Cursor, Windsurf, Visual Studio, IntelliJ, PyCharm and the other JetBrains IDEs, Sublime Text, Notepad++, Zed and more. You can also turn it on by hand on the Typer page or in a *Type text* step.
 
-* **Physical (`SendInput`)**: events enter the OS input stream where a real device driver puts them. Apps see normal, trusted input (`event.isTrusted === true` in browsers). The only trace is the *injected* flag that low-level hooks and anti-cheat drivers can read.
-* **Stealth flash**: one atomic `SendInput` batch (move → click → move back), so the pointer looks like it never moved.
-* **Background (`PostMessage`)**: clicks, wheel and typing go straight into a window's message queue, so the cursor and focus are untouched. Typing is hybrid: plain keys go as `WM_KEYDOWN/UP` and shifted or Unicode characters as `WM_CHAR`. Apps that read raw input (games, some canvas surfaces) ignore this mode.
+<details>
+<summary><b>How it reads the editor, and tips</b></summary>
 
-A click that is indistinguishable from hardware at every level needs a hardware HID device (a microcontroller acting as a USB mouse/keyboard) or a signed kernel filter driver. That is outside the scope of this app.
+<br>
 
-## Safety
+- It reads the text through the clipboard: select, <kbd>Ctrl</kbd>+<kbd>C</kbd>, then put the cursor back. Selections never start empty, because many editors copy the whole line when nothing is selected. Your clipboard text is restored afterwards.
+- Set **Editor tab size** to match your file (VS Code shows it in the status bar, e.g. "Spaces: 4").
+- Snooze Copilot-style inline suggestions while typing, because <kbd>Tab</kbd> accepts them.
+- Turn off the Vim extension while typing (it can map <kbd>Ctrl</kbd>+<kbd>C</kbd> to Escape).
+- Don't use it in terminals, where <kbd>Ctrl</kbd>+<kbd>C</kbd> means "interrupt".
 
-* **Emergency stop** hotkey (default `F8`) and a sidebar button.
-* **Corner failsafe**: push the cursor into the top-left corner to abort everything.
-* Held keys and mouse buttons are always released when a job stops or fails.
-* Windows blocks input to elevated windows from a non-elevated process (UIPI). Use *Restart as admin* in Settings when you need that.
+</details>
 
-## Default hotkeys
+## 🚚 Delivery modes
 
-`F8` stop all · `F6` auto clicker · `F7` type now into active window · `F9` recorder · `Ctrl+Alt+P` log cursor position/color and copy X,Y
+| Mode | How it works | Good for |
+|---|---|---|
+| **Physical** (`SendInput`) | Events enter the OS input stream where a real device driver would put them. Apps see normal, trusted input (`isTrusted === true` in browsers). | Almost everything |
+| **Stealth flash** | One atomic batch: move, click, move back, so the pointer looks like it never moved | Clicking without losing your cursor |
+| **Background** (`PostMessage`) | Clicks, wheel and typing go straight into a window's message queue, without changing the cursor or focus | Standard Win32 and Qt apps (games and raw-input surfaces ignore it) |
+
+> [!IMPORTANT]
+> Software can't produce input that is indistinguishable from hardware at every level. Injected events carry a flag that low-level hooks and anti-cheat drivers can read. That would need a USB HID microcontroller or a signed kernel driver, which is out of scope.
+
+## 🛡️ Safety
+
+- **Emergency stop**: <kbd>F8</kbd> or the red button in the top bar stops every job.
+- **Corner failsafe**: push the mouse into the top-left corner to abort everything.
+- Held keys and mouse buttons are **always released** when a job stops or fails.
+- Windows blocks input from normal apps into elevated (admin) windows. Use *Settings → Restart as admin* when you need that.
+
+## ⌨️ Default hotkeys
+
+| Key | Action |
+|---|---|
+| <kbd>F8</kbd> | Stop everything |
+| <kbd>F6</kbd> | Toggle auto clicker |
+| <kbd>F7</kbd> | Type the typer text into the active window |
+| <kbd>F9</kbd> | Start / stop recording |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | Log the cursor position and colour, and copy `X,Y` |
+
+All hotkeys can be changed in Settings.
+
+## 🛠️ Build from source
+
+```powershell
+pip install -r requirements.txt
+python main.py                       # run
+
+pip install pyinstaller
+python build.py --onefile            # dist\InputBot.exe       (single file)
+python build.py                      # dist\InputBot\InputBot.exe (folder, starts faster)
+```
+
+Every push to `main` runs the tests and builds `InputBot.exe` in GitHub Actions.
+
+Settings, tasks and page state are stored in `%APPDATA%\InputBot\data.json`. The built app writes errors to `%APPDATA%\InputBot\inputbot.log`.
+
+### 🧪 Tests
+
+```powershell
+python -m unittest discover -s tests -t .
+```
+
+Code editor mode is tested against **simulated editors** (`tests/sim_editor.py`), so no real keyboard is needed:
+
+- A VS Code-like editor with auto-closing pairs, overtype, auto-indent, braces that re-indent themselves, HTML closing tags, Markdown list continuation, and whole-line copy when nothing is selected.
+- A plain Notepad-like editor with none of that.
+
+### 🗂️ Project structure
+
+```
+inputbot/
+├── core/
+│   ├── win32.py      # SendInput, PostMessage, hooks, clipboard, window helpers (ctypes)
+│   ├── human.py      # typing model: rhythm, typos, corrections; Bézier mouse paths
+│   ├── editor.py     # code editor mode: read, compare and correct
+│   ├── engine.py     # job runner with stop, failsafe and stuck-key protection
+│   ├── scheduler.py  # interval, daily and once triggers
+│   ├── recorder.py   # low-level hooks → steps
+│   └── steps.py      # task step schemas
+└── ui/               # PySide6 interface: pages, widgets, theme, pick overlay
+tests/                # simulated editors + unit tests
+build.py              # PyInstaller build script
+```
+
+---
+
+<div align="center">
+
+**Use responsibly.** Automate your own work and respect the terms of the apps and sites you use.
+
+Made with ❤️ by [TopStarAIStudio](https://github.com/TopStarAIStudio)
+
+</div>
