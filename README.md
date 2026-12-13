@@ -6,11 +6,12 @@
 
 [![CI](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml/badge.svg)](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![Ubuntu](https://img.shields.io/badge/Ubuntu-X11-E95420?logo=ubuntu&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![PySide6](https://img.shields.io/badge/Qt-PySide6-41CD52?logo=qt&logoColor=white)
 ![No dependencies](https://img.shields.io/badge/automation%20libs-none-7C5CFF)
 
-**Keyboard and mouse automation for Windows that types like a real person.**<br>
+**Keyboard and mouse automation for Windows and Ubuntu that types like a real person.**<br>
 It has a varying rhythm and real typos with self-corrections, curved mouse paths, scheduled clicks and a macro recorder.<br>
 It also keeps code editors' auto-closed brackets and auto-indent from ruining your text.
 
@@ -55,13 +56,21 @@ Low-level hooks capture your real clicks, drags, wheel movements and typing, and
 
 ## 📥 Download
 
-| Option | How |
+| Platform | How |
 |---|---|
-| **Ready-made `.exe`** | Open the [latest CI run](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml?query=branch%3Amain), scroll to **Artifacts** and download **InputBot-windows**. It's one file, so you don't need Python. |
-| **From source** | `pip install -r requirements.txt` then `python main.py` |
+| 🪟 **Windows 10 / 11** | Open the [latest CI run](https://github.com/TopStarAIStudio/Inputbot/actions/workflows/ci.yml?query=branch%3Amain), scroll to **Artifacts** and download **InputBot-windows**: one `InputBot.exe`, no Python needed. |
+| 🐧 **Ubuntu (X11)** | From the same run, download **InputBot-linux-x86_64**, then `tar -xzf InputBot-linux-x86_64.tar.gz && ./install.sh`. InputBot appears in your app menu. |
+| 🐍 **From source** | `pip install -r requirements.txt` then `python main.py` (works on both) |
 
 > [!NOTE]
 > The exe isn't code-signed, so on first launch Windows SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway**.
+
+### 🐧 Ubuntu notes
+
+- **Use an X11 session.** Ubuntu logs in with Wayland by default, and Wayland doesn't let apps send input to other apps' windows. On the login screen, click your name, then the ⚙️ gear in the bottom-right corner, and pick **Ubuntu on Xorg**. On Wayland, InputBot only reaches X11/XWayland windows and says so in the Activity log.
+- **One system library:** Qt needs `libxcb-cursor0`. Install it with `sudo apt install libxcb-cursor0` if it's missing (`install.sh` tells you).
+- **Not available on Linux:** *Background* delivery, because it relies on Windows messages. *Physical* and *Stealth flash* both work.
+- Settings live in `~/.config/InputBot/`.
 
 ## 📸 Screenshots
 
@@ -89,7 +98,7 @@ Low-level hooks capture your real clicks, drags, wheel movements and typing, and
 | 📋 **Tasks** | Step sequences: click, drag, scroll, type, key or shortcut, move, wait, *wait for pixel colour*, *focus window*. Triggers: manual, interval (with jitter and a run limit), daily (times and weekdays), once. Loops, single-step tests, drag to reorder, JSON import and export |
 | ⏺️ **Recorder** | Records real clicks, double-clicks, drags, wheel and typing, converts them to steps, keeps pauses at an adjustable speed, and plays them back or saves them as a task |
 | 📜 **Activity** | Filterable log of everything InputBot did |
-| ⚙️ **Settings** | Theme, accent, rebindable global hotkeys, mouse speed, failsafe, auto code editor mode, always on top, close to tray, restart as admin |
+| ⚙️ **Settings** | Theme, accent, rebindable global hotkeys, mouse speed, failsafe, auto code editor mode, always on top, close to tray, restart as admin (Windows) |
 
 🎯 Every point field has a **Pick** button: a freeze-frame overlay with a magnifier (arrow keys nudge 1 px) that captures X/Y, the pixel colour and the window under the cursor.
 
@@ -130,9 +139,9 @@ It switches on **automatically** in VS Code, Cursor, Windsurf, Visual Studio, In
 
 | Mode | How it works | Good for |
 |---|---|---|
-| **Physical** (`SendInput`) | Events enter the OS input stream where a real device driver would put them. Apps see normal, trusted input (`isTrusted === true` in browsers). | Almost everything |
+| **Physical** (`SendInput` on Windows, XTEST on Linux) | Events enter the OS input stream where a real device driver would put them. Apps see normal, trusted input (`isTrusted === true` in browsers). | Almost everything |
 | **Stealth flash** | One atomic batch: move, click, move back, so the pointer looks like it never moved | Clicking without losing your cursor |
-| **Background** (`PostMessage`) | Clicks, wheel and typing go straight into a window's message queue, without changing the cursor or focus | Standard Win32 and Qt apps (games and raw-input surfaces ignore it) |
+| **Background** (`PostMessage`, Windows only) | Clicks, wheel and typing go straight into a window's message queue, without changing the cursor or focus | Standard Win32 and Qt apps (games and raw-input surfaces ignore it) |
 
 > [!IMPORTANT]
 > Software can't produce input that is indistinguishable from hardware at every level. Injected events carry a flag that low-level hooks and anti-cheat drivers can read. That would need a USB HID microcontroller or a signed kernel driver, which is out of scope.
@@ -142,7 +151,7 @@ It switches on **automatically** in VS Code, Cursor, Windsurf, Visual Studio, In
 - **Emergency stop**: <kbd>F8</kbd> or the red button in the top bar stops every job.
 - **Corner failsafe**: push the mouse into the top-left corner to abort everything.
 - Held keys and mouse buttons are **always released** when a job stops or fails.
-- Windows blocks input from normal apps into elevated (admin) windows. Use *Settings → Restart as admin* when you need that.
+- Windows blocks input from normal apps into elevated (admin) windows. Use *Settings → Restart as admin* when you need that. (Linux/X11 has no such restriction.)
 
 ## ⌨️ Default hotkeys
 
@@ -167,9 +176,17 @@ python build.py --onefile            # dist\InputBot.exe       (single file)
 python build.py                      # dist\InputBot\InputBot.exe (folder, starts faster)
 ```
 
-Every push to `main` runs the tests and builds `InputBot.exe` in GitHub Actions.
+On Ubuntu the same commands build `dist/InputBot`, plus `InputBot.png`, `inputbot.desktop` and `install.sh`:
 
-Settings, tasks and page state are stored in `%APPDATA%\InputBot\data.json`. The built app writes errors to `%APPDATA%\InputBot\inputbot.log`.
+```bash
+sudo apt install libxcb-cursor0           # Qt runtime dependency
+pip install -r requirements.txt pyinstaller
+python build.py --onefile && ./dist/install.sh
+```
+
+Every push to `main` runs the tests on Windows and Ubuntu and builds both apps in GitHub Actions.
+
+Settings, tasks and page state are stored in `data.json`: `%APPDATA%\InputBot\` on Windows, `~/.config/InputBot/` on Linux. The built app writes errors to `inputbot.log` in the same folder.
 
 ### 🧪 Tests
 
@@ -182,12 +199,23 @@ Code editor mode is tested against **simulated editors** (`tests/sim_editor.py`)
 - A VS Code-like editor with auto-closing pairs, overtype, auto-indent, braces that re-indent themselves, HTML closing tags, Markdown list continuation, and whole-line copy when nothing is selected.
 - A plain Notepad-like editor with none of that.
 
+On Ubuntu, CI also runs `tests/test_linux_x11.py` on a virtual X display (Xvfb + Openbox). It sends **real XTEST input** to a Qt window and checks:
+
+- typing with symbols, Unicode, newlines and typo corrections;
+- code editor mode through the real clipboard;
+- clicks, the wheel and pixel colours;
+- window lookup and focus;
+- global hotkeys and the recorder.
+
 ### 🗂️ Project structure
 
 ```
 inputbot/
 ├── core/
-│   ├── win32.py      # SendInput, PostMessage, hooks, clipboard, window helpers (ctypes)
+│   ├── osinput.py    # picks the backend for the running OS
+│   ├── win32.py      # Windows: SendInput, PostMessage, hooks, clipboard, windows (ctypes)
+│   ├── linux.py      # Linux/X11: XTEST, EWMH, XGrabKey, RECORD, clipboard (python-xlib)
+│   ├── keys.py       # shared key names and combo parsing
 │   ├── human.py      # typing model: rhythm, typos, corrections; Bézier mouse paths
 │   ├── editor.py     # code editor mode: read, compare and correct
 │   ├── engine.py     # job runner with stop, failsafe and stuck-key protection
@@ -195,8 +223,10 @@ inputbot/
 │   ├── recorder.py   # low-level hooks → steps
 │   └── steps.py      # task step schemas
 └── ui/               # PySide6 interface: pages, widgets, theme, pick overlay
-tests/                # simulated editors + unit tests
-build.py              # PyInstaller build script
+tests/                # simulated editors, unit tests, real X11 tests
+tools/                # icon font generator (Tabler Icons → Segoe code points)
+packaging/linux/      # .desktop file and install.sh
+build.py              # PyInstaller build script (Windows and Linux)
 ```
 
 ---
@@ -205,6 +235,6 @@ build.py              # PyInstaller build script
 
 **Use responsibly.** Automate your own work and respect the terms of the apps and sites you use.
 
-Made with ❤️ by [TopStarAIStudio](https://github.com/TopStarAIStudio)
+Icons on Linux: [Tabler Icons](https://tabler.io/icons) (MIT). Made with ❤️ by [TopStarAIStudio](https://github.com/TopStarAIStudio)
 
 </div>
