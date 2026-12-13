@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, 
                                QStackedWidget, QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from ..app import AppContext
-from ..core import win32 as w
+from ..core.osinput import backend as w
 from . import theme, widgets
 from .pages.clicker import ClickerPage
 from .pages.dashboard import DashboardPage
@@ -171,8 +171,11 @@ class MainWindow(QMainWindow):
         self.navigate(0)
         self.tray.show()
         self._jobs()
-        app.engine.log.emit("info", "InputBot ready" + ("" if w.is_admin() else
-                            " · not elevated: input to admin windows will be blocked by Windows (UIPI)"))
+        app.engine.log.emit("info", f"InputBot ready on {w.NAME}" + (
+            "" if w.is_admin() or not w.SUPPORTS_ELEVATION
+            else " · not elevated: input to admin windows will be blocked by Windows (UIPI)"))
+        if w.session_warning():
+            app.engine.log.emit("warn", w.session_warning())
 
     # ------------------------------------------------------------------ chrome
     def navigate(self, i: int):

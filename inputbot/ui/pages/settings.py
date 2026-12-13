@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-import os
-
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton, QWidget
 
-from ...core import storage, win32 as w
+from ...core import storage
+from ...core.osinput import backend as w
 from .. import theme
 from ..widgets import Card, HotkeyEdit, Segmented, SliderRow, ToggleRow, button, form_row, label
 from .base import Page
@@ -83,7 +84,9 @@ class SettingsPage(Page):
         self.tray.toggled.connect(lambda v: self._set("tray", v))
         sysc.add(self.tray)
         adm = QHBoxLayout()
-        if w.is_admin():
+        if not w.SUPPORTS_ELEVATION:
+            adm.addWidget(label(w.NAME, "Pill"))
+        elif w.is_admin():
             adm.addWidget(label("Running as administrator", "PillOk"))
         else:
             adm.addWidget(label("Standard user", "PillWarn"))
@@ -95,7 +98,7 @@ class SettingsPage(Page):
         sysc.add(adm)
         folder = button("Open data folder", "Ghost", "")
         folder.clicked.connect(lambda: (storage.DATA_DIR.mkdir(parents=True, exist_ok=True),
-                                        os.startfile(storage.DATA_DIR)))
+                                        QDesktopServices.openUrl(QUrl.fromLocalFile(str(storage.DATA_DIR)))))
         sysc.add(folder)
 
         self.flow(beh, sysc, min_width=420)

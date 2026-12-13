@@ -7,7 +7,8 @@ from PySide6.QtCore import QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QWidget
 
-from ..core import win32 as w
+from ..core.osinput import backend as w
+from . import theme
 from . import widgets
 
 _active: "_PickSession | None" = None
@@ -42,7 +43,7 @@ class _Overlay(QWidget):
             dx = {Qt.Key_Left: -1, Qt.Key_Right: 1}.get(e.key(), 0)
             dy = {Qt.Key_Up: -1, Qt.Key_Down: 1}.get(e.key(), 0)
             x, y = w.get_cursor_pos()
-            w.user32.SetCursorPos(x + dx, y + dy)
+            w.set_cursor_pos(x + dx, y + dy)
         elif e.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
             self.session.finish(self._color_at(self.mapFromGlobal(QCursor.pos())))
 
@@ -90,7 +91,8 @@ class _Overlay(QWidget):
         p.drawRoundedRect(panel, 8, 8)
         p.setBrush(color)
         p.drawRoundedRect(QRect(panel.x() + 8, panel.y() + 8, 18, 18), 4, 4)
-        f = QFont("Cascadia Mono")
+        f = QFont()
+        f.setFamilies(theme.MONO_FONTS)
         f.setStyleHint(QFont.Monospace)
         f.setPixelSize(12)
         p.setFont(f)
@@ -101,7 +103,8 @@ class _Overlay(QWidget):
 
     def _hint(self, p: QPainter) -> None:
         text = "Click to pick  ·  Arrows nudge 1px  ·  Enter confirms  ·  Esc cancels"
-        f = QFont("Segoe UI")
+        f = QFont()
+        f.setFamilies(theme.TEXT_FONTS)
         f.setPixelSize(13)
         p.setFont(f)
         fm = p.fontMetrics()

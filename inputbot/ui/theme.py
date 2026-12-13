@@ -29,13 +29,38 @@ PALETTES = {
 }
 
 _icon_family = None
+ICON_FONT_FILE = Path(__file__).parent / "assets" / "inputbot-icons.ttf"
+
+# Font fallback lists: the first family that exists is used, later ones fill in missing glyphs.
+# Windows has Segoe; Ubuntu has "Ubuntu"; most other Linux desktops have Noto Sans / DejaVu.
+TEXT_FONTS = ["Segoe UI Variable Text", "Segoe UI", "Ubuntu", "Noto Sans", "DejaVu Sans"]
+DISPLAY_FONTS = ["Segoe UI Variable Display", "Segoe UI", "Ubuntu", "Noto Sans", "DejaVu Sans"]
+MONO_FONTS = ["Cascadia Mono", "Consolas", "Ubuntu Mono", "DejaVu Sans Mono", "monospace"]
+
+
+def ui_families() -> list[str]:
+    """Text fonts first (so metrics come from a real text font), icon font as glyph fallback."""
+    return TEXT_FONTS[:1] + TEXT_FONTS[2:4] + [icon_font()] + TEXT_FONTS[1:2] + TEXT_FONTS[4:]
+
+
+def css_fonts(families: list[str]) -> str:
+    return ", ".join(f'"{f}"' if f != "monospace" else f for f in families)
 
 
 def icon_font() -> str:
+    """Segoe Fluent Icons on Windows; elsewhere a bundled Tabler-based font that maps the
+    same code points (built by tools/make_icon_font.py)."""
     global _icon_family
     if _icon_family is None:
         fams = set(QFontDatabase.families())
-        _icon_family = "Segoe Fluent Icons" if "Segoe Fluent Icons" in fams else "Segoe MDL2 Assets"
+        if "Segoe Fluent Icons" in fams:
+            _icon_family = "Segoe Fluent Icons"
+        elif "Segoe MDL2 Assets" in fams:
+            _icon_family = "Segoe MDL2 Assets"
+        else:
+            fid = QFontDatabase.addApplicationFont(str(ICON_FONT_FILE))
+            loaded = QFontDatabase.applicationFontFamilies(fid) if fid >= 0 else []
+            _icon_family = loaded[0] if loaded else "InputBot Icons"
     return _icon_family
 
 
@@ -52,7 +77,7 @@ def tokens(theme: str, accent: str) -> dict:
 def stylesheet(t: dict) -> str:
     grad = f"qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 {t['accent']}, stop:1 {t['accent2']})"
     return f"""
-* {{ font-family: "Segoe UI Variable Text", "{icon_font()}", "Segoe UI"; font-size: 13px; color: {t['text']}; outline: 0; }}
+* {{ font-family: {css_fonts(ui_families())}; font-size: 13px; color: {t['text']}; outline: 0; }}
 QMainWindow, QDialog, #Root {{ background: {t['bg']}; }}
 QWidget#Page, QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
 #Sidebar {{ background: {t['sidebar']}; border-right: 1px solid {t['border']}; }}
@@ -67,16 +92,16 @@ QLabel#FieldLabel {{ font-weight: 500; }}
 #TabBar {{ background: {t['sidebar']}; border-top: 1px solid {t['border']}; }}
 QPushButton#IconDanger {{ background: rgba(255,92,122,0.14); border: 1px solid rgba(255,92,122,0.45); color: {t['danger']}; border-radius: 17px; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; padding: 0; font-size: 15px; }}
 QPushButton#IconDanger:hover {{ background: rgba(255,92,122,0.28); }}
-QLabel#H1 {{ font-size: 21px; font-weight: 700; font-family: "Segoe UI Variable Display", "Segoe UI"; }}
+QLabel#H1 {{ font-size: 21px; font-weight: 700; font-family: {css_fonts(DISPLAY_FONTS)}; }}
 QLabel#H2 {{ font-size: 15px; font-weight: 600; }}
 QLabel#Muted {{ color: {t['muted']}; }}
 QLabel#Faint {{ color: {t['faint']}; font-size: 12px; }}
-QLabel#Brand {{ font-size: 15px; font-weight: 700; font-family: "Segoe UI Variable Display", "Segoe UI"; }}
-QLabel#StatValue {{ font-size: 20px; font-weight: 700; font-family: "Segoe UI Variable Display", "Segoe UI"; }}
+QLabel#Brand {{ font-size: 15px; font-weight: 700; font-family: {css_fonts(DISPLAY_FONTS)}; }}
+QLabel#StatValue {{ font-size: 20px; font-weight: 700; font-family: {css_fonts(DISPLAY_FONTS)}; }}
 QLabel#Pill {{ background: {t['accent_soft']}; color: {t['accent']}; border-radius: 9px; padding: 2px 9px; font-size: 11px; font-weight: 600; }}
 QLabel#PillOk {{ background: rgba(46,229,157,0.14); color: {t['success']}; border-radius: 9px; padding: 2px 9px; font-size: 11px; font-weight: 600; }}
 QLabel#PillWarn {{ background: rgba(255,181,71,0.15); color: {t['warning']}; border-radius: 9px; padding: 2px 9px; font-size: 11px; font-weight: 600; }}
-QLabel#Kbd {{ background: {t['surface2']}; border: 1px solid {t['border']}; border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; font-family: "Cascadia Mono", Consolas; font-size: 12px; }}
+QLabel#Kbd {{ background: {t['surface2']}; border: 1px solid {t['border']}; border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; font-family: {css_fonts(MONO_FONTS)}; font-size: 12px; }}
 
 QPushButton {{ background: {t['surface2']}; border: 1px solid {t['border']}; border-radius: 10px; padding: 7px 12px; font-weight: 500; }}
 QPushButton:hover {{ border-color: {t['accent']}; }}

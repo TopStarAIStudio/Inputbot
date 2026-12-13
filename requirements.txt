@@ -1,1 +1,2 @@
 PySide6>=6.6
+python-xlib>=0.33; sys_platform == "linux"

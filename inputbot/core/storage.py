@@ -1,13 +1,21 @@
-"""JSON persistence in %APPDATA%\\InputBot."""
+"""JSON persistence in %APPDATA%\\InputBot (Windows) or ~/.config/InputBot (Linux)."""
 from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from .human import TypingProfile
 
-DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / "InputBot"
+
+def _data_dir() -> Path:
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA", Path.home())) / "InputBot"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "InputBot"
+
+
+DATA_DIR = _data_dir()
 DATA_FILE = DATA_DIR / "data.json"
 
 DEFAULT_SETTINGS = {

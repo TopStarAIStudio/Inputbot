@@ -45,7 +45,7 @@ def button(text: str, obj: str | None = None, icon: str | None = None, tip: str 
     if icon:
         b.setText(f"{icon}  {text}" if text else icon)
         f = b.font()
-        f.setFamilies(["Segoe UI Variable Text", theme.icon_font()])
+        f.setFamilies(theme.ui_families())
         b.setFont(f)
     if tip:
         b.setToolTip(tip)
@@ -362,7 +362,7 @@ class HotkeyEdit(QPushButton):
     def keyPressEvent(self, e):
         if not self._listening:
             return super().keyPressEvent(e)
-        from ..core import win32 as w
+        from ..core.osinput import backend as w
         vk = e.nativeVirtualKey()
         if vk in w.MODIFIER_VKS:
             return
@@ -466,7 +466,8 @@ class TabButton(QAbstractButton):
         p.setFont(f)
         p.setPen(accent if on else muted)
         p.drawText(pill, Qt.AlignCenter, self.icon_char)
-        f2 = QFont("Segoe UI Variable Text")
+        f2 = QFont()
+        f2.setFamilies(theme.TEXT_FONTS)
         f2.setPixelSize(10)
         f2.setBold(on)
         p.setFont(f2)

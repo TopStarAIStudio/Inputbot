@@ -3,7 +3,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLineEdit
 
-from ...core import win32 as w
+from ...core.osinput import backend as w
 from ...core.steps import BUTTONS, MODES, MODES_NO_FLASH
 from ..widgets import Card, PointEdit, Segmented, ToggleRow, button, form_row, label, spin
 from .base import Page

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=InputBot
+GenericName=Input automation
+Comment=Human-like keyboard and mouse automation
+Exec=InputBot
+Icon=inputbot
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=automation;typing;clicker;macro;keyboard;mouse;
+StartupWMClass=InputBot
